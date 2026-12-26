@@ -8,10 +8,14 @@ const ansi = require("ansi")
 ---@field width integer
 ---@field isRaw boolean
 ---@field isCursorHidden boolean
+---@field isScreen boolean
+---@field row integer
+---@field column integer
 const Fake = {}
 Fake.__index = Fake
 
 ---@param keys string[]?
+---@return tests.Fake
 function Fake.new(keys)
 	return setmetatable({
 		rows = { "" }, row = 1, column = 0, keys = keys or {}, time = 0, width = 80, isRaw = false, isScreen = true,
@@ -21,15 +25,18 @@ end
 
 const CHARACTER = "^[%z\1-\127\192-\255][\128-\191]*"
 
----@param text string
+---@param text string?
+---@return string[]
 local function characters(text)
-	const out = {}
+	if not text then return {} end
+	const out = {} ---@type string[]
 	for character in text:gmatch("[%z\1-\127\192-\255][\128-\191]*") do out[#out + 1] = character end
 	return out
 end
 
+---@param text string
 function Fake:write(text)
-	local at = 1
+	local at = 1 ---@type integer
 	while at <= #text do
 		const from, to, count, command = text:find("^\27%[%??(%d*)[%d;]*(%a)", at)
 		if from then
@@ -50,7 +57,7 @@ function Fake:write(text)
 			end
 			at = to + 1
 		else
-			const character = text:match(CHARACTER, at)
+			const character = assert(text:match(CHARACTER, at)) ---@type string
 			if character == "\n" then
 				self.row = self.row + 1
 				self.rows[self.row] = self.rows[self.row] or ""
@@ -80,6 +87,9 @@ function Fake:readKey()
 	assert(self.isRaw, "keys are only read one by one in raw mode")
 	return table.remove(self.keys, 1)
 end
+---@generic T
+---@param run fun(): T
+---@return T
 function Fake:withKeys(run)
 	self.isRaw = true
 	const ok, result = pcall(run)

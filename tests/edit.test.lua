@@ -3,12 +3,12 @@ const Fake = require("tests.lib.fake")
 const edit = require("tui.edit")
 
 ---@param keys string[]
----@param options table?
+---@param options { terminal: tests.Fake?, history: string[]?, highlight: (fun(line: string): string)?, complete: (fun(line: string): string?)? }?
 local function run(keys, options)
-	const terminal = Fake.new(keys)
-	const all = { terminal = terminal, prompt = "> " }
-	for name, value in pairs(options or {}) do all[name] = value end
-	const line, why = edit(all)
+	const terminal = options?.terminal or Fake.new(keys)
+	const line, why = edit({
+		terminal = terminal, prompt = "> ", history = options?.history, highlight = options?.highlight, complete = options?.complete,
+	})
 	return line, why, terminal
 end
 
@@ -60,19 +60,19 @@ test.it("goes through the history and back to the new line", function()
 end)
 
 test.it("shows what may follow and takes it with Tab", function()
-	const options = { complete = |line| -> line == "pr" and "int" or nil }
+	---@param line string
+	const complete = line -> line == "pr" and "int" or nil
 	const terminal = Fake.new({ "p", "r" })
 	local shown = ""
 	const readKey = terminal.readKey
-	terminal.readKey = function(self)
+	function terminal:readKey()
 		shown = self:screen()
 		return readKey(self)
 	end
-	options.terminal = terminal
-	run({}, options)
+	run({}, { terminal = terminal, complete = complete })
 	test.equal(shown, "> print")
-	test.equal(run({ "p", "r", "tab", "enter" }, { complete = options.complete }), "print")
-	const _line, _why, final = run({ "p", "r", "enter" }, { complete = options.complete })
+	test.equal(run({ "p", "r", "tab", "enter" }, { complete = complete }), "print")
+	const _line, _why, final = run({ "p", "r", "enter" }, { complete = complete })
 	test.equal(final:screen(), "> pr\n", "what was not taken is gone")
-	test.equal(run({ "p", "r", "left", "tab", "enter" }, { complete = options.complete }), "pr", "only at the end")
+	test.equal(run({ "p", "r", "left", "tab", "enter" }, { complete = complete }), "pr", "only at the end")
 end)
