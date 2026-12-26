@@ -16,7 +16,7 @@ const Live = require("tui.live")
 ---@return integer? index # Nothing if it was left with Escape, q or Ctrl+C.
 local function list(options)
 	const terminal = options.terminal
-	const live = Live.new(terminal)
+	const live = Live.new(terminal, true)
 	const height = options.height or 10
 	const marker = terminal:isUnicode() and "❯" or ">"
 	local selected, offset = options.selected or 1, 0
