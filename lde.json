@@ -1,0 +1,16 @@
+{
+	"name": "tui",
+	"description": "Keys, prompts, lists and progress for programs in a terminal.",
+	"authors": ["David Cruz <david@bycruz.dev>"],
+	"version": "0.1.0",
+	"dependencies": {
+		"ansi": { "path": "../ansi" }
+	},
+	"devDependencies": {
+		"lde-test": { "git": "https://github.com/lde-org/lde" }
+	},
+	"features": {
+		"windows": ["tui.terminal.windows"],
+		"unix": ["tui.terminal.posix"]
+	}
+}
